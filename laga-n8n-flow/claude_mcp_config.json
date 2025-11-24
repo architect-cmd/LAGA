@@ -1,0 +1,44 @@
+{
+  "mcpServers": {
+    "n8n-legal-ai": {
+      "command": "node",
+      "args": [
+        "/Users/perbrinell/.local/share/claude/mcp-servers/n8n-legal-ai/index.js"
+      ],
+      "env": {
+        "N8N_URL": "http://localhost:5678",
+        "N8N_API_KEY": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI1YzUyZDcwZC1kMDAzLTQ0NmQtYjAwNy04ZjNjOGZkNDdmMmUiLCJpc3MiOiJuOG4iLCJhdWQiOiJwdWJsaWMtYXBpIiwiaWF0IjoxNzYxNzcxNDExLCJleHAiOjE3Njk0OTAwMDB9.EbpTkfTeaB6FnBKqsrLyNi4OrrNxkKj5rdnSjtKlNR4",
+        "WEBHOOK_URL": "http://localhost:5678/webhook/legal-ai-gateway"
+      },
+      "disabled": false
+    },
+    "twistedstacks-agents": {
+      "command": "python3",
+      "args": [
+        "/Users/perbrinell/TwistedStacks/MCP_SERVERS/twistedstacks_mcp.py"
+      ],
+      "env": {
+        "AGENT_ZERO_PATH": "/Users/perbrinell/TwistedStacks/agent-zero",
+        "N8N_INTEGRATION": "true",
+        "LM_STUDIO_URL": "http://localhost:1234"
+      },
+      "disabled": false
+    },
+    "desktop-commander": {
+      "command": "node",
+      "args": [
+        "/Users/perbrinell/.local/share/claude/mcp-servers/desktop-commander/index.js"
+      ],
+      "env": {
+        "ALLOWED_DIRECTORIES": "/Users/perbrinell/TwistedStacks,/Users/perbrinell/Documents,/tmp",
+        "FILE_READ_LINE_LIMIT": "10000",
+        "FILE_WRITE_LINE_LIMIT": "1000"
+      },
+      "disabled": false
+    }
+  },
+  "global": {
+    "logLevel": "info",
+    "timeout": 300000
+  }
+}

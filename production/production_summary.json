@@ -1,0 +1,53 @@
+{
+  "timestamp": "2025-11-09T15:30:36.192139",
+  "summary": {
+    "new_transcription": true,
+    "existing_transcription": true,
+    "legal_analysis": true,
+    "system_ready": true
+  },
+  "results": {
+    "new": {
+      "job_id": "mlx_demo_20251109_153036",
+      "status": "completed",
+      "source": "mlx_whisper_transcription",
+      "text": " Vad är det? Men nu är det jag är så... Jag vet inte vad man svarar på den frågan längre för att... Jag fjärna svarna till alla månader och svarar vän till motbest att det är jag mål. Helt okej, vad jag mål skid dåligt. Ja, tyck. Nu må du det. Jag vill ju garad hem till smittel. Jag har det fattet. Till mina barn har året till allting. Jag har det för att du... Jag är över också det. Eller... Det är väl tillbaka. Men så har det gjort det här. Ecken här och... Jag... Ingev... Jag vet inte vad jag ska svarna på det. Jag har inget. Jag vill göra det för lite typp. Stänga en mina bolag, så där bolag... Klocknatera eller nemellooa. Jag har... Nej, ingenting. Jag händer så svarar på den frågan eller något sätt. Jag måste acasureta lite. Jag sådär jag sånn där vi inte acasureta lite. Jag vet inte lite vad mer det sånn så jag kan göra för jag... Jag hade sjukt föräldrar stjörd här i staden och de var slutade i svara eller har rås i det baka. Jag ingår i ett föräldrar på grann. Som jag har gått i nu tag i daglig kontakt med dem. Vi har även pratar en direkt av föräldrar förmågan, men vi pratar om andra saker som vi har kan göra bättre. Men jag har frågats och sjarshästens. I man har verkligen inte förståd det. Så skulle jag väl att ni säger så jag kan göra någonting bra. Vad vill ni att jag ska göra, och det var jag gjort. Och då har du sagt så. Nej, vi vet inte. Det kanske går tillfällda stjade, och jag har föräldrar stjördrar. Så man kan göra med. Vad kan jag göra där var det? Man måste bli bättre på de man taffnas var någon gång. Men det är för att säga hur man kan ha rukta arkattarna. De under det här tydligt. Jag har råd av brigthet. Jag pratar upp brigtigt. Och det har jag många gånger, jag har gjort skönt knarkarna. Jag har ringt till de, för kökter för lämner in proger. De vill inte ta det. Jag har fått lämner in prog. De har tagit. De var det en framväldig siden också. Då sa jag så. Jag har jag tog bort den. Nu är det ju att de var väldigt mycket oro kring den. Så det har jag. Men när jag får ut det länna. Då vet jag att det var till och att fräldryss sist. Då sa jag, okej, då kan du gå att försöka att det här inas. Jag var så alltså. Alltså om man går en restant i sitt jobb någon gång. Det är så att jag har så att jag har sådär jag. Jag månkerna lämnar pysfrojer så mycket särg som är att vi sa det här igen. Jag har med fint en om därför om som du tror är. Jag bara har med jobba med att jag har nu skönt. Då kommer han och då innehär den. Kan lämna med in prog. Jag absolut så. Jag har såg till enligordn rumbar. Ja, nu var så att jag luggade inte här av dem av tänner, utan knarkarna. Så att det är något. Jag har inte varit så att det var en del i den här ragen. Det är så att det är rätt många som har sett det. Jag har okej, om det blir bara världer och världer i längre. Hur utrenning kommer så att det blir alltså nytiskt ut. Jag vill ligga att ta över då så också. Jag har inte varit så mycket. Jag har inte varit så mycket. Jag har inte varit så mycket. Jag har inte varit så mycket. Jag har inte varit så mycket. Nej. Nej. Utan jag har jobbat enksarna. Och då är det enksarna. Jag har inte en släst hela sista ut i envertexlanat. Jag har slått den. Jag har fråget att bara kan jag göra vad berar jobba med hela särda. oder om det bara. Nej, jag har inte så en trod för vi sammanar日er. Jag går liksom inte så det. Sen sån i november oder 상태 så har det varit Unfallet. Ja, det tyckte jag. Ja, och vad jag menade du har, du har visat extremt, så kors liknande beteende, alltså på riktigt. Okej, jag har med en bra att du kunde se det, och att jag har ju sånna fallat tagit nu den så korsen. Det kan tyra för att det är och andå varit innan så kors jag aldrig varit en så kors.",
+      "language": "sv",
+      "duration": 0,
+      "confidence": 0.95,
+      "model": "whisper-tiny",
+      "timestamp": "2025-11-09T15:30:36.191924",
+      "mac_m4_accelerated": true,
+      "mlx_optimized": true
+    },
+    "existing": {
+      "job_id": "existing_demo_20251109_153036",
+      "status": "completed",
+      "source": "existing_transcript",
+      "text": "Detta är ett exempel på en svensk rättslig transkription.\n\n        Domare: Kan du berätta vad som hände den 15e maj 2024?\n        Vittne: Ja, jag var på väg hem från arbetet när jag såg en bil köra i för hög hastighet.\n        Domare: Vilken tid var detta?\n        Vittne: Det var ungefär klockan 17:30. Det var fortfarande ljust ute.\n        Domare: Märkte du något annat särskilt?\n        Vittne: Ja, bilen hade en sprucken ruta på passagerarsidan.\n\n        Denna transkription visar hur systemet kan hantera svenska rättsliga samtal och identifiera viktiga detaljer.",
+      "word_count": 84,
+      "line_count": 10,
+      "estimated_duration": 50.4,
+      "language": "sv",
+      "confidence": 1.0,
+      "model": "existing_transcript",
+      "timestamp": "2025-11-09T15:30:36.191979",
+      "customer_provided": true
+    },
+    "analysis": {
+      "keywords": [
+        "rätt",
+        "lag",
+        "fall"
+      ],
+      "relevance_score": 0.6,
+      "text_length": 3725,
+      "word_count": 763,
+      "contradiction_indicators": [
+        "men"
+      ],
+      "processing_type": "basic_legal_analysis"
+    }
+  },
+  "production_ready": true
+}

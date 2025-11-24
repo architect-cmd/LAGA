@@ -1,0 +1,8 @@
+{
+  "name": "LAGA AI Taskboard",
+  "description": "A comprehensive task management application for legal AI system development, supercharged with Gemini capabilities for analysis, real-time conversation, and intelligent assistance.",
+  "requestFramePermissions": [
+    "microphone",
+    "geolocation"
+  ]
+}

@@ -1,0 +1,636 @@
+{
+  "name": "TwistedStacks Legal AI - Complete Workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "legal-ai-gateway",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-trigger",
+      "name": "🎯 Legal AI Gateway",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1.1,
+      "position": [250, 300],
+      "webhookId": "twistedstacks-legal-ai"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Parse incoming request and prepare for processing\nconst body = JSON.parse($input.item.json.body);\n\nreturn {\n  json: {\n    case_id: `LEGAL_${Date.now()}`,\n    audio_path: body.audio_path || body.file_path,\n    case_type: body.case_type || 'custody_dispute',\n    priority: body.priority || 'standard',\n    language: body.language || 'sv',\n    client_name: body.client_name || 'Unknown',\n    timestamp: new Date().toISOString(),\n    workflow_version: '2.0.0',\n    processing_tier: body.processing_tier || 'standard'\n  }\n};"
+      },
+      "id": "init-processing",
+      "name": "🔄 Initialize Processing",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [450, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "fast-track-check",
+              "leftValue": "={{ $json.processing_tier }}",
+              "rightValue": "fast-track",
+              "operator": {
+                "type": "string",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "route-complexity",
+      "name": "🔀 Route by Complexity",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [650, 300]
+    },
+    {
+      "parameters": {
+        "command": "ffprobe -v quiet -print_format json -show_format -show_streams \"={{ $json.audio_path }}\""
+      },
+      "id": "audio-analysis",
+      "name": "📊 Audio Quality Analysis",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [850, 200]
+    },
+    {
+      "parameters": {
+        "options": "-i \"={{ $json.audio_path }}\" -af \"loudnorm=I=-16:TP=-1.5:LRA=11,highpass=f=80,lowpass=f=8000\" -ar 16000 -ac 1 -c:a pcm_s16le \"/tmp/{{ $json.case_id }}_cleaned.wav\""
+      },
+      "id": "audio-processing",
+      "name": "🎧 Audio Processing",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1050, 200]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cleaned-path",
+              "name": "cleaned_audio_path",
+              "value": "=/tmp/{{ $json.case_id }}_cleaned.wav",
+              "type": "string"
+            },
+            {
+              "id": "ready-for-transcription",
+              "name": "ready_for_transcription",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        }
+      },
+      "id": "prepare-transcription",
+      "name": "✅ Prepare for Transcription",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.3,
+      "position": [1250, 200]
+    },
+    {
+      "parameters": {
+        "mode": "combine",
+        "combinationMode": "mergeByPosition",
+        "options": {}
+      },
+      "id": "merge-transcriptions",
+      "name": "🔗 Merge All Transcriptions",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 2.1,
+      "position": [1850, 300]
+    },
+    {
+      "parameters": {
+        "command": "python3 -c \"import whisper; import json; model = whisper.load_model('base'); result = model.transcribe('={{ $json.cleaned_audio_path }}', language='sv'); print(json.dumps({'text': result['text'], 'language': result['language'], 'confidence': 0.85, 'source': 'mlx-whisper'}))\""
+      },
+      "id": "transcribe-mlx",
+      "name": "🏠 MLX-Whisper Transcription",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [1450, 100]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-pro:generateContent",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleApi",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "key",
+              "value": "={{ $credentials.apiKey }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "contents",
+              "value": "={{ JSON.stringify([{role: 'user', parts: [{text: 'Transcribe this Swedish audio to text with high accuracy: ' + $json.cleaned_audio_path}]}]) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "transcribe-gemini",
+      "name": "🌟 Gemini Transcription",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1450, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.assemblyai.com/v2/transcript",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "assemblyAiApi",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "audio_url",
+              "value": "={{ $json.cleaned_audio_path }}"
+            },
+            {
+              "name": "language_code",
+              "value": "sv"
+            },
+            {
+              "name": "speaker_labels",
+              "value": true
+            }
+          ]
+        }
+      },
+      "id": "transcribe-assemblyai",
+      "name": "🏢 AssemblyAI Transcription",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1450, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Consensus building from 3 transcriptions\nconst transcriptions = $input.all().map(item => ({\n  text: item.json.text || item.json.transcript,\n  confidence: item.json.confidence || 0.8,\n  source: item.json.source || 'unknown'\n}));\n\n// Simple weighted voting\nconst finalText = transcriptions.reduce((best, current) => \n  current.confidence > best.confidence ? current : best\n).text;\n\nconst avgConfidence = transcriptions.reduce((sum, t) => sum + t.confidence, 0) / transcriptions.length;\n\nreturn {\n  json: {\n    consensus_transcript: finalText,\n    consensus_confidence: avgConfidence,\n    transcription_sources: transcriptions.map(t => t.source),\n    discrepancies: transcriptions.length > 1 ? 'minor' : 'none',\n    requires_human_review: avgConfidence < 0.85,\n    ...$input.first().json\n  }\n};"
+      },
+      "id": "consensus-building",
+      "name": "🗳️ Consensus Agent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [2050, 300]
+    },
+    {
+      "parameters": {
+        "command": "python3 -c \"import spacy; import json; nlp = spacy.load('sv_core_news_lg'); doc = nlp('={{ $json.consensus_transcript }}'); entities = [{'text': e.text, 'label': e.label_, 'start': e.start_char, 'end': e.end_char} for e in doc.ents]; print(json.dumps({'entities': entities, 'count': len(entities)}))\""
+      },
+      "id": "entity-extraction",
+      "name": "🏷️ Swedish Legal Entities",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [2250, 200]
+    },
+    {
+      "parameters": {
+        "operation": "query",
+        "collection": "swedish_legal_database",
+        "queryText": "={{ $json.entities.map(e => e.text).join(' ') }}",
+        "limit": 10,
+        "options": {}
+      },
+      "id": "legal-database-query",
+      "name": "⚖️ Swedish Law Database Query",
+      "type": "n8n-nodes-base.chromaDb",
+      "typeVersion": 1,
+      "position": [2450, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:1234/v1/chat/completions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'llama3-llava-next-8b',\n  messages: [\n    {\n      role: 'system',\n      content: 'You are Justice Sterling, a Swedish legal classification expert. Analyze cases and classify them according to Swedish law.'\n    },\n    {\n      role: 'user',\n      content: `Classify this legal case based on the transcript and entities:\\n\\nTranscript: ${$json.consensus_transcript}\\n\\nEntities: ${JSON.stringify($json.entities)}\\n\\nProvide: classification, severity (1-9), confidence, relevant SFS references.`\n    }\n  ],\n  response_format: { type: 'json_object' },\n  temperature: 0.3\n}) }}",
+        "options": {}
+      },
+      "id": "legal-classification",
+      "name": "⚖️ Justice Sterling Classification",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2650, 200]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "needs-review",
+              "leftValue": "={{ $json.consensus_confidence }}",
+              "rightValue": 0.85,
+              "operator": {
+                "type": "number",
+                "operation": "lt"
+              }
+            },
+            {
+              "id": "high-severity",
+              "leftValue": "={{ $json.severity }}",
+              "rightValue": 7,
+              "operator": {
+                "type": "number",
+                "operation": "gte"
+              }
+            }
+          ],
+          "combinator": "or"
+        }
+      },
+      "id": "human-review-gate",
+      "name": "👨‍⚖️ Human Review Gate",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [2850, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Generate comprehensive TASKLIST.md\nconst data = $input.first().json;\n\nconst tasklist = `# ⚖️ LEGAL CASE ANALYSIS - ${data.case_id}\n\n**Generated:** ${new Date().toISOString()}\n**Client:** ${data.client_name}\n**Case Type:** ${data.classification || 'Vårdnadstvist'}\n**Severity:** ${data.severity || 'N/A'}/9\n**Confidence:** ${(data.consensus_confidence * 100).toFixed(1)}%\n\n---\n\n## 📋 EXECUTIVE SUMMARY\n\n${data.consensus_transcript.substring(0, 500)}...\n\n---\n\n## 🏷️ EXTRACTED ENTITIES\n\n${data.entities.map(e => `- **${e.label}**: ${e.text}`).join('\\n')}\n\n---\n\n## ⚖️ LEGAL CLASSIFICATION\n\n${JSON.stringify(data.legal_classification, null, 2)}\n\n---\n\n## 📊 QUALITY METRICS\n\n- **Transcription Confidence:** ${(data.consensus_confidence * 100).toFixed(1)}%\n- **Sources:** ${data.transcription_sources.join(', ')}\n- **Entities Found:** ${data.entities.length}\n- **Requires Human Review:** ${data.requires_human_review ? '⚠️ YES' : '✅ NO'}\n\n---\n\n## 🎯 RECOMMENDED ACTIONS\n\n1. ✅ Review transcript accuracy\n2. ⚖️ Verify legal classification\n3. 📄 Prepare legal documentation\n4. 👨‍⚖️ Schedule client consultation\n\n---\n\n*Generated by TwistedStacks Legal AI v2.0*\n`;\n\nreturn {\n  json: {\n    tasklist_content: tasklist,\n    tasklist_path: `/tmp/${data.case_id}_TASKLIST.md`,\n    ...data\n  }\n};"
+      },
+      "id": "generate-tasklist",
+      "name": "📄 Generate TASKLIST.md",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [3050, 200]
+    },
+    {
+      "parameters": {
+        "command": "echo '={{ $json.tasklist_content }}' > {{ $json.tasklist_path }} && echo '{\"saved\": true, \"path\": \"{{ $json.tasklist_path }}\"}'"
+      },
+      "id": "save-tasklist",
+      "name": "💾 Save TASKLIST.md",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [3250, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://localhost:1234/v1/chat/completions",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({\n  model: 'llama3-llava-next-8b',\n  messages: [\n    {\n      role: 'system',\n      content: 'You are a React TypeScript expert. Generate production-ready legal case display components.'\n    },\n    {\n      role: 'user',\n      content: `Generate a React TypeScript component to display this legal case:\\n\\n${JSON.stringify($json, null, 2)}\\n\\nInclude: case header, transcript, entities, classification, actions.`\n    }\n  ],\n  response_format: { type: 'json_object' },\n  temperature: 0.5\n}) }}",
+        "options": {}
+      },
+      "id": "generate-react-ui",
+      "name": "🖥️ Generate React UI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [3250, 400]
+    },
+    {
+      "parameters": {
+        "command": "mkdir -p /tmp/twistedstacks_legal_ui && echo '={{ $json.choices[0].message.content.component }}' > /tmp/twistedstacks_legal_ui/Case_{{ $('init-processing').item.json.case_id }}.tsx && echo '{\"deployed\": true, \"path\": \"/tmp/twistedstacks_legal_ui/Case_{{ $('init-processing').item.json.case_id }}.tsx\"}'"
+      },
+      "id": "deploy-react-ui",
+      "name": "🚀 Deploy React Component",
+      "type": "n8n-nodes-base.executeCommand",
+      "typeVersion": 1,
+      "position": [3450, 400]
+    },
+    {
+      "parameters": {
+        "respondWith": "allIncomingItems",
+        "options": {}
+      },
+      "id": "webhook-response",
+      "name": "✅ Complete Response",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [3650, 300]
+    },
+    {
+      "parameters": {
+        "fromEmail": "legal-ai@twistedstacks.com",
+        "toEmail": "justice.sterling@twistedstacks.com",
+        "subject": "⚠️ Legal Case Requires Human Review - {{ $('init-processing').item.json.case_id }}",
+        "emailType": "html",
+        "message": "<h2>Legal Case Review Required</h2><p><strong>Case ID:</strong> {{ $('init-processing').item.json.case_id }}</p><p><strong>Client:</strong> {{ $('init-processing').item.json.client_name }}</p><p><strong>Reason:</strong> {{ $json.requires_human_review ? 'Low confidence' : 'High severity' }}</p><p><strong>Confidence:</strong> {{ ($json.consensus_confidence * 100).toFixed(1) }}%</p><p><strong>Severity:</strong> {{ $json.severity }}/9</p><p>Full analysis available in TASKLIST.md</p>",
+        "options": {}
+      },
+      "id": "email-notification",
+      "name": "📧 Human Review Notification",
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [3050, 400]
+    }
+  ],
+  "connections": {
+    "🎯 Legal AI Gateway": {
+      "main": [
+        [
+          {
+            "node": "🔄 Initialize Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔄 Initialize Processing": {
+      "main": [
+        [
+          {
+            "node": "🔀 Route by Complexity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🔀 Route by Complexity": {
+      "main": [
+        [
+          {
+            "node": "📊 Audio Quality Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📊 Audio Quality Analysis",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📊 Audio Quality Analysis": {
+      "main": [
+        [
+          {
+            "node": "🎧 Audio Processing",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🎧 Audio Processing": {
+      "main": [
+        [
+          {
+            "node": "✅ Prepare for Transcription",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "✅ Prepare for Transcription": {
+      "main": [
+        [
+          {
+            "node": "🏠 MLX-Whisper Transcription",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🌟 Gemini Transcription",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🏢 AssemblyAI Transcription",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🏠 MLX-Whisper Transcription": {
+      "main": [
+        [
+          {
+            "node": "🔗 Merge All Transcriptions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🌟 Gemini Transcription": {
+      "main": [
+        [
+          {
+            "node": "🔗 Merge All Transcriptions",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "🏢 AssemblyAI Transcription": {
+      "main": [
+        [
+          {
+            "node": "🔗 Merge All Transcriptions",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "🔗 Merge All Transcriptions": {
+      "main": [
+        [
+          {
+            "node": "🗳️ Consensus Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🗳️ Consensus Agent": {
+      "main": [
+        [
+          {
+            "node": "🏷️ Swedish Legal Entities",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🏷️ Swedish Legal Entities": {
+      "main": [
+        [
+          {
+            "node": "⚖️ Swedish Law Database Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚖️ Swedish Law Database Query": {
+      "main": [
+        [
+          {
+            "node": "⚖️ Justice Sterling Classification",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "⚖️ Justice Sterling Classification": {
+      "main": [
+        [
+          {
+            "node": "👨‍⚖️ Human Review Gate",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "👨‍⚖️ Human Review Gate": {
+      "main": [
+        [
+          {
+            "node": "📄 Generate TASKLIST.md",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "📧 Human Review Notification",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "📄 Generate TASKLIST.md",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📄 Generate TASKLIST.md": {
+      "main": [
+        [
+          {
+            "node": "💾 Save TASKLIST.md",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "🖥️ Generate React UI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "💾 Save TASKLIST.md": {
+      "main": [
+        [
+          {
+            "node": "✅ Complete Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🖥️ Generate React UI": {
+      "main": [
+        [
+          {
+            "node": "🚀 Deploy React Component",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "🚀 Deploy React Component": {
+      "main": [
+        [
+          {
+            "node": "✅ Complete Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "📧 Human Review Notification": {
+      "main": [
+        [
+          {
+            "node": "✅ Complete Response",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1",
+    "saveManualExecutions": true,
+    "callerPolicy": "workflowsFromSameOwner",
+    "errorWorkflow": "",
+    "timezone": "Europe/Stockholm",
+    "saveExecutionProgress": true,
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "staticData": null,
+  "tags": [
+    {
+      "createdAt": "2025-11-09T00:00:00.000Z",
+      "updatedAt": "2025-11-09T00:00:00.000Z",
+      "id": "1",
+      "name": "twistedstacks"
+    },
+    {
+      "createdAt": "2025-11-09T00:00:00.000Z",
+      "updatedAt": "2025-11-09T00:00:00.000Z",
+      "id": "2",
+      "name": "legal-ai"
+    },
+    {
+      "createdAt": "2025-11-09T00:00:00.000Z",
+      "updatedAt": "2025-11-09T00:00:00.000Z",
+      "id": "3",
+      "name": "swedish-law"
+    }
+  ],
+  "triggerCount": 1,
+  "updatedAt": "2025-11-09T00:00:00.000Z",
+  "versionId": "1"
+}

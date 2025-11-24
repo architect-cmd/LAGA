@@ -1,0 +1,5 @@
+{
+  "name": "LegalAI Workflow Modeler Back to last working flow",
+  "description": "An interactive application to visualize, plan, and modify a complex LegalAI processing workflow. This tool serves as a dynamic blueprint for building the flow in n8n, allowing for easy adjustments and clear visualization of each step from audio input to final deployment.",
+  "requestFramePermissions": []
+}
